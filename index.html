@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>GOsearch v1.0</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #f0f2f5;
+            --bg-card: rgba(255, 255, 255, 0.75);
+            --bg-urlbar: rgba(255, 255, 255, 0.5);
+            --border-glass: rgba(255, 255, 255, 0.3);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+            --text-primary: #1a1d24;
+            --text-secondary: #4a4f5a;
+            --text-muted: #8e95a3;
+            --accent: #007aff;
+            --accent2: #5856d6;
+            --blur: blur(30px) saturate(180%);
+            --radius: 20px;
+            --transition: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            --suggest-bg: rgba(255, 255, 255, 0.92);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0b10;
+            --bg-card: rgba(20, 22, 32, 0.85);
+            --bg-urlbar: rgba(20, 22, 32, 0.6);
+            --border-glass: rgba(255, 255, 255, 0.06);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --text-primary: #f0f2f5;
+            --text-secondary: #b8bdc8;
+            --text-muted: #5a6070;
+            --accent: #0a84ff;
+            --accent2: #5e5ce6;
+            --suggest-bg: rgba(28, 30, 40, 0.92);
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: var(--bg-primary);
+            font-family: -apple-system, 'Helvetica Neue', system-ui, sans-serif;
+            transition: background 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        * {
+            will-change: transform, opacity;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* ===== URL BAR ===== */
+        #urlBar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 10px 16px 8px;
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all var(--transition);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        #urlBar .brand {
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        #urlBar .url-input-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: var(--bg-urlbar);
+            border-radius: 12px;
+            padding: 0 12px;
+            border: 1px solid var(--border-glass);
+            transition: all var(--transition);
+            min-width: 0;
+            position: relative;
+        }
+
+        #urlBar .url-input-wrap:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+        }
+
+        #urlBar .url-input-wrap .icon {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        #urlBar .url-input-wrap input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 10px 0;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            min-width: 0;
+        }
+
+        #urlBar .url-input-wrap input::placeholder {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        #urlBar .url-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        #urlBar .url-actions button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            padding: 4px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        #urlBar .url-actions button:active {
+            transform: scale(0.85);
+            background: rgba(0,0,0,0.05);
+        }
+
+        /* ===== SUGGESTIONS ===== */
+        #suggestions {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: var(--suggest-bg);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            box-shadow: var(--shadow);
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            z-index: 150;
+            padding: 4px 0;
+        }
+
+        #suggestions.active {
+            display: block;
+        }
+
+        #suggestions .suggest-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        #suggestions .suggest-item:last-child {
+            border-bottom: none;
+        }
+
+        #suggestions .suggest-item:active {
+            background: var(--accent);
+            color: white;
+        }
+
+        #suggestions .suggest-item .suggest-icon {
+            font-size: 1rem;
+            opacity: 0.5;
+        }
+
+        #suggestions .suggest-item .suggest-text {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #suggestions .suggest-item .suggest-url {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        /* ===== TAB BAR ===== */
+        #tabBar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border-bottom: 1px solid var(--border-glass);
+            overflow-x: auto;
+            overflow-y: hidden;
+            flex-shrink: 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            min-height: 44px;
+        }
+
+        #tabBar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px 6px 16px;
+            background: var(--bg-urlbar);
+            border-radius: 10px;
+            border: 1px solid var(--border-glass);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition);
+            white-space: nowrap;
+            flex-shrink: 0;
+            max-width: 140px;
+            position: relative;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
+        }
+
+        .tab .tab-close {
+            font-size: 0.7rem;
+            opacity: 0.5;
+            transition: all var(--transition);
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+        }
+
+        .tab .tab-close:active {
+            opacity: 1;
+            transform: scale(0.8);
+        }
+
+        .tab .tab-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 80px;
+        }
+
+        .tab-add {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--border-glass);
+            background: var(--bg-urlbar);
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tab-add:active {
+            transform: scale(0.85);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        #mainContent {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: var(--bg-primary);
+        }
+
+        #mainContent iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+            display: block;
+            transition: opacity 0.3s ease;
+        }
+
+        /* ===== HOME PAGE ===== */
+        #homePage {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--bg-primary);
+            transition: all var(--transition);
+            z-index: 10;
+        }
+
+        #homePage.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+
+        #homePage .logo {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            border-radius: 24px;
+            margin-bottom: 8px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+            transition: all var(--transition);
+            animation: floatLogo 3s ease-in-out infinite;
+        }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        #homePage .logo:active {
+            transform: scale(0.92) rotate(-3deg);
+            animation: none;
+        }
+
+        #homePage h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2), #ff2d55);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradShift 3s ease infinite;
+            margin-bottom: 2px;
+        }
+
+        @keyframes gradShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        #homePage p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+
+        #homePage .quick-search {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #homePage .quick-search .qs-btn {
+            padding: 10px 20px;
+            border-radius: 40px;
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #homePage .quick-search .qs-btn:active {
+            transform: scale(0.92);
+            background: var(--accent);
+            color: white;
+        }
+
+        /* ===== THEME TOGGLE ===== */
+        #themeToggle {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 1px solid var(--border-glass);
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            font-size: 1.3rem;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+        }
+
+        #themeToggle:active {
+            transform: scale(0.85) rotate(180deg);
+        }
+
+        /* ===== BOOTING ===== */
+        #bootScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        #bootScreen.hidden {
+            opacity: 0;
+            transform: scale(1.05);
+            pointer-events: none;
+        }
+        #bootScreen .boot-logo {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2), #ff2d55);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradShift 1.5s ease infinite;
+        }
+        #bootScreen .boot-ring {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0,122,255,0.1);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== SIGNAL 3D ===== */
+        #signal3D {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        #signal3D.active { opacity: 1; }
+        #signal3D .cube {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: cubeRotate 2s ease-in-out infinite;
+        }
+        #signal3D .cube-face {
+            position: absolute;
+            width: 56px;
+            height: 56px;
+            top: 50%;
+            left: 50%;
+            margin: -28px 0 0 -28px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: rgba(255,255,255,0.15);
+            transition: all 0.4s ease;
+        }
+        #signal3D .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(28px); }
+        #signal3D .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(28px); }
+        #signal3D .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(28px); }
+        #signal3D .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(28px); }
+        #signal3D .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(28px); }
+        #signal3D .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(28px); }
+
+        #signal3D .cube-face.online {
+            color: #34c759;
+            border-color: rgba(52, 199, 89, 0.3);
+            background: rgba(52, 199, 89, 0.12);
+            box-shadow: 0 0 30px rgba(52, 199, 89, 0.1);
+        }
+
+        #signal3D .cube-face.offline {
+            color: #ff3b30;
+            border-color: rgba(255, 59, 48, 0.3);
+            background: rgba(255, 59, 48, 0.12);
+            box-shadow: 0 0 30px rgba(255, 59, 48, 0.1);
+        }
+
+        @keyframes cubeRotate {
+            0% { transform: rotateX(0) rotateY(0) scale(0.6); opacity: 0.4; }
+            50% { transform: rotateX(180deg) rotateY(180deg) scale(1); opacity: 1; }
+            100% { transform: rotateX(360deg) rotateY(360deg) scale(0.6); opacity: 0.4; }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            #urlBar { padding: 8px 12px; }
+            #urlBar .brand { font-size: 0.9rem; }
+            #urlBar .url-input-wrap input { font-size: 0.8rem; padding: 8px 0; }
+            #tabBar { padding: 6px 12px; gap: 6px; min-height: 38px; }
+            .tab { padding: 4px 10px 4px 12px; font-size: 0.7rem; max-width: 100px; }
+            .tab .tab-title { max-width: 60px; }
+            #homePage .logo { width: 90px; height: 90px; }
+            #homePage h1 { font-size: 1.8rem; }
+            #themeToggle { width: 40px; height: 40px; font-size: 1rem; bottom: 16px; right: 16px; }
+            #signal3D .cube { width: 60px; height: 60px; }
+            #signal3D .cube-face { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 1.4rem; }
+            #signal3D .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(21px); }
+            #signal3D .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(21px); }
+            #signal3D .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(21px); }
+            #signal3D .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(21px); }
+            #signal3D .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(21px); }
+            #signal3D .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(21px); }
+            #suggestions .suggest-item { padding: 8px 12px; font-size: 0.8rem; }
+        }
+
+        @media (max-width: 400px) {
+            #urlBar .brand { display: none; }
+            .tab { max-width: 70px; }
+            .tab .tab-title { max-width: 40px; }
+            #homePage .logo { width: 70px; height: 70px; }
+            #homePage h1 { font-size: 1.4rem; }
+            #homePage .quick-search .qs-btn { padding: 6px 12px; font-size: 0.75rem; }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            #homePage .logo { width: 60px; height: 60px; }
+            #homePage h1 { font-size: 1.3rem; }
+            #homePage p { margin-bottom: 8px; font-size: 0.8rem; }
+            #urlBar { padding: 4px 12px; }
+            #urlBar .url-input-wrap input { padding: 6px 0; font-size: 0.8rem; }
+            #tabBar { padding: 4px 12px; min-height: 32px; }
+            .tab { padding: 3px 8px 3px 10px; font-size: 0.65rem; }
+        }
+
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== BOOTING ===== -->
+    <div id="bootScreen">
+        <div class="boot-logo">GOsearch</div>
+        <div class="boot-ring"></div>
+    </div>
+
+    <!-- ===== SIGNAL 3D ===== -->
+    <div id="signal3D">
+        <div class="cube">
+            <div class="cube-face">✦</div>
+            <div class="cube-face">✦</div>
+            <div class="cube-face">✦</div>
+            <div class="cube-face">✦</div>
+            <div class="cube-face">✦</div>
+            <div class="cube-face">✦</div>
+        </div>
+    </div>
+
+    <!-- ===== URL BAR ===== -->
+    <div id="urlBar">
+        <span class="brand">GO</span>
+        <div class="url-input-wrap">
+            <span class="icon">🔒</span>
+            <input type="text" id="urlInput" placeholder="Cari atau ketik URL..." autocomplete="off" />
+            <div id="suggestions"></div>
+                </div>
+        <div class="url-actions">
+            <button id="reloadBtn" title="Refresh">⟳</button>
+        </div>
+    </div>
+
+    <!-- ===== TAB BAR ===== -->
+    <div id="tabBar">
+        <button class="tab-add" id="addTabBtn" title="Tab baru">+</button>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div id="mainContent">
+        <div id="homePage">
+            <img 
+                src="https://cdn.phototourl.com/free/2026-07-17-37f6ddc2-c0ea-4f05-8ba2-edbad9be7420.png" 
+                class="logo" 
+                alt="GOsearch"
+                onerror="this.alt='GO'; this.style.background='linear-gradient(135deg,#007aff,#5856d6)'; this.style.padding='20px'; this.style.borderRadius='24px'; this.style.color='white'; this.style.fontSize='2.5rem'; this.style.fontWeight='800'; this.style.display='flex'; this.style.alignItems='center'; this.style.justifyContent='center';"
+            />
+            <h1>GOsearch</h1>
+            <p>v1.0 — Cepat, Modern & Powerful</p>
+            <div class="quick-search">
+                <button class="qs-btn" data-q=""><span>🌐</span> Web</button>
+                <button class="qs-btn" data-q="gambar keren"><span>🖼️</span> Gambar</button>
+                <button class="qs-btn" data-q="berita terbaru"><span>📰</span> Berita</button>
+                <button class="qs-btn" data-q="video viral"><span>🎬</span> Video</button>
+                <button class="qs-btn" data-q="github"><span>💻</span> GitHub</button>
+            </div>
+        </div>
+        <iframe id="contentFrame"></iframe>
+    </div>
+
+    <!-- ===== THEME TOGGLE ===== -->
+    <button id="themeToggle">🌙</button>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===== STATE =====
+            let tabs = [];
+            let activeTabId = null;
+            let tabIdCounter = 0;
+            let theme = 'light';
+            let isBooting = true;
+
+            // ===== DOM REFS =====
+            const boot = document.getElementById('bootScreen');
+            const signal3D = document.getElementById('signal3D');
+            const themeBtn = document.getElementById('themeToggle');
+            const urlInput = document.getElementById('urlInput');
+            const reloadBtn = document.getElementById('reloadBtn');
+            const tabBar = document.getElementById('tabBar');
+            const addTabBtn = document.getElementById('addTabBtn');
+            const homePage = document.getElementById('homePage');
+            const frame = document.getElementById('contentFrame');
+            const qsBtns = document.querySelectorAll('.qs-btn');
+            const suggestions = document.getElementById('suggestions');
+
+            // ===== SUGGESTIONS DATA =====
+            const suggestData = [
+                'google.com', 'youtube.com', 'github.com', 'facebook.com', 'twitter.com',
+                'instagram.com', 'wikipedia.org', 'reddit.com', 'amazon.com', 'netflix.com',
+                'spotify.com', 'discord.com', 'telegram.org', 'whatsapp.com', 'tiktok.com',
+                'stackoverflow.com', 'medium.com', 'dev.to', 'vercel.com', 'netlify.com'
+            ];
+
+            // ===== BOOT =====
+            setTimeout(() => {
+                boot.classList.add('hidden');
+                isBooting = false;
+                loadTabs();
+                if (tabs.length === 0) {
+                    createTab('', 'GOsearch');
+                }
+                renderTabs();
+            }, 1800);
+
+            // ===== THEME =====
+            function toggleTheme() {
+                if (theme === 'light') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    theme = 'dark';
+                    themeBtn.textContent = '☀️';
+                    localStorage.setItem('gosearch-theme', 'dark');
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
+                    theme = 'light';
+                    themeBtn.textContent = '🌙';
+                    localStorage.setItem('gosearch-theme', 'light');
+                }
+            }
+
+            const savedTheme = localStorage.getItem('gosearch-theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                theme = 'dark';
+                themeBtn.textContent = '☀️';
+            }
+
+            themeBtn.addEventListener('click', toggleTheme);
+            themeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); toggleTheme(); });
+
+            // ===== SIGNAL 3D =====
+            function showSignal(type) {
+                const faces = signal3D.querySelectorAll('.cube-face');
+                const isOnline = type === 'online';
+                
+                faces.forEach(f => {
+                    f.className = 'cube-face';
+                    if (isOnline) {
+                        f.classList.add('online');
+                        f.textContent = '✔';
+                    } else {
+                        f.classList.add('offline');
+                        f.textContent = '✖';
+                    }
+                });
+                
+                signal3D.classList.add('active');
+                const cube = signal3D.querySelector('.cube');
+                cube.style.animation = 'none';
+                void cube.offsetWidth;
+                cube.style.animation = 'cubeRotate 2s ease-in-out infinite';
+                
+                setTimeout(() => {
+                    signal3D.classList.remove('active');
+                    const icons = ['✦','✦','✦','✦','✦','✦'];
+                    faces.forEach((f, i) => {
+                        f.className = 'cube-face';
+                        f.textContent = icons[i % icons.length];
+                    });
+                }, 2500);
+            }
+
+            window.addEventListener('online', () => {
+                if (!isBooting) setTimeout(() => showSignal('online'), 300);
+            });
+            window.addEventListener('offline', () => {
+                if (!isBooting) showSignal('offline');
+            });
+
+            // ===== SUGGESTIONS =====
+            function showSuggestions(query) {
+                if (!query || query.trim() === '') {
+                    suggestions.classList.remove('active');
+                    return;
+                }
+
+                const q = query.toLowerCase().trim();
+                const matches = suggestData.filter(item => 
+                    item.toLowerCase().includes(q) || 
+                    item.toLowerCase().startsWith(q)
+                ).slice(0, 8);
+
+                if (matches.length === 0) {
+                    suggestions.classList.remove('active');
+                    return;
+                }
+
+                suggestions.innerHTML = '';
+                matches.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'suggest-item';
+                    div.innerHTML = `
+                        <span class="suggest-icon">🔍</span>
+                        <span class="suggest-text">${item}</span>
+                        <span class="suggest-url">${item}</span>
+                    `;
+                    div.addEventListener('click', () => {
+                        urlInput.value = item;
+                        suggestions.classList.remove('active');
+                        const tab = getTab(activeTabId);
+                        if (tab) navigateTo(activeTabId, item);
+                    });
+                    div.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        urlInput.value = item;
+                        suggestions.classList.remove('active');
+                        const tab = getTab(activeTabId);
+                        if (tab) navigateTo(activeTabId, item);
+                    });
+                    suggestions.appendChild(div);
+                });
+
+                suggestions.classList.add('active');
+            }
+
+            urlInput.addEventListener('input', (e) => {
+                showSuggestions(e.target.value);
+            });
+
+            urlInput.addEventListener('blur', () => {
+                setTimeout(() => suggestions.classList.remove('active'), 300);
+            });
+
+            urlInput.addEventListener('focus', () => {
+                if (urlInput.value.trim()) {
+                    showSuggestions(urlInput.value);
+                }
+            });
+
+            // ===== TAB MANAGEMENT =====
+            function createTab(url, title) {
+                const id = ++tabIdCounter;
+                const tab = {
+                    id: id,
+                    url: url || '',
+                    title: title || 'Tab Baru',
+                    history: [url || ''],
+                    historyIndex: 0
+                };
+                tabs.push(tab);
+                activeTabId = id;
+                saveTabs();
+                renderTabs();
+                navigateTo(id, url || '');
+                return id;
+            }
+
+            function closeTab(id) {
+                // CEGAH BUG: jangan hapus semua tab
+                if (tabs.length <= 1) {
+                    // Reset tab terakhir ke home
+                    const tab = getTab(id);
+                    if (tab) {
+                        tab.url = '';
+                        tab.title = 'GOsearch';
+                        navigateTo(id, '');
+                    }
+                    return;
+                }
+
+                // Hapus tab yang dimaksud
+                const index = tabs.findIndex(t => t.id === id);
+                if (index === -1) return;
+
+                tabs.splice(index, 1);
+
+                if (activeTabId === id) {
+                    // Pindah ke tab sebelah kiri jika ada, atau kanan
+                    const newIndex = Math.min(index, tabs.length - 1);
+                    activeTabId = tabs[newIndex]?.id || tabs[0]?.id || null;
+                }
+
+                saveTabs();
+                renderTabs();
+
+                if (activeTabId) {
+                    const tab = getTab(activeTabId);
+                    navigateTo(activeTabId, tab ? tab.url : '');
+                } else if (tabs.length === 0) {
+                    createTab('', 'GOsearch');
+                }
+            }
+
+            function getTab(id) {
+                return tabs.find(t => t.id === id);
+            }
+
+            function switchTab(id) {
+                if (activeTabId === id) return;
+                activeTabId = id;
+                const tab = getTab(id);
+                if (tab) {
+                    navigateTo(id, tab.url);
+                }
+                renderTabs();
+                saveTabs();
+            }
+
+            function navigateTo(id, url) {
+                const tab = getTab(id);
+                if (!tab) return;
+
+                if (!url || url.trim() === '') {
+                    homePage.classList.remove('hidden');
+                    homePage.style.display = 'flex';
+                    frame.style.opacity = '0';
+                    setTimeout(() => {
+                        frame.src = '';
+                        frame.style.opacity = '1';
+                    }, 100);
+                    tab.url = '';
+                    tab.title = 'GOsearch';
+                    urlInput.value = '';
+                    document.title = 'GOsearch';
+                    renderTabs();
+                    saveTabs();
+                    return;
+                }
+
+                homePage.classList.add('hidden');
+                homePage.style.display = 'none';
+
+                let finalUrl = url.trim();
+                if (!finalUrl.match(/^https?:\/\//) && !finalUrl.match(/^[a-zA-Z0-9-]+\.[a-zA-Z]{2,}/)) {
+                    finalUrl = `https://www.google.com/search?q=${encodeURIComponent(finalUrl)}`;
+                } else if (!finalUrl.match(/^https?:\/\//)) {
+                    finalUrl = `https://${finalUrl}`;
+                }
+
+                tab.url = finalUrl;
+                tab.title = finalUrl.replace(/^https?:\/\//, '').split('/')[0] || 'GOsearch';
+                document.title = `${tab.title} - GOsearch`;
+                urlInput.value = finalUrl;
+
+                frame.style.opacity = '0';
+                setTimeout(() => {
+                    frame.src = finalUrl;
+                    frame.style.opacity = '1';
+                }, 150);
+
+                renderTabs();
+                saveTabs();
+            }
+
+            // ===== RENDER TABS =====
+            function renderTabs() {
+                const addBtn = tabBar.querySelector('.tab-add');
+                tabBar.innerHTML = '';
+                
+                tabs.forEach(tab => {
+                    const el = document.createElement('div');
+                    el.className = `tab${tab.id === activeTabId ? ' active' : ''}`;
+                    el.dataset.id = tab.id;
+                    
+                    const titleSpan = document.createElement('span');
+                    titleSpan.className = 'tab-title';
+                    titleSpan.textContent = tab.title || 'Tab';
+                    
+                    const closeBtn = document.createElement('button');
+                    closeBtn.className = 'tab-close';
+                    closeBtn.textContent = '✕';
+                    closeBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        closeTab(tab.id);
+                    });
+                    closeBtn.addEventListener('touchstart', (e) => {
+                        e.stopPropagation();
+                        closeTab(tab.id);
+                    });
+                    
+                    el.appendChild(titleSpan);
+                    el.appendChild(closeBtn);
+                    
+                    el.addEventListener('click', () => {
+                        switchTab(tab.id);
+                    });
+                    
+                    tabBar.appendChild(el);
+                });
+                
+                tabBar.appendChild(addBtn);
+                
+                // Scroll ke tab aktif
+                const activeEl = tabBar.querySelector('.tab.active');
+                if (activeEl) {
+                    activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            }
+
+            // ===== SAVE / LOAD TABS =====
+            function saveTabs() {
+                try {
+                    const data = tabs.map(t => ({
+                        id: t.id,
+                        url: t.url,
+                        title: t.title,
+                        history: t.history,
+                        historyIndex: t.historyIndex
+                    }));
+                    localStorage.setItem('gosearch-tabs', JSON.stringify(data));
+                    localStorage.setItem('gosearch-active', activeTabId);
+                } catch (e) {}
+            }
+
+            function loadTabs() {
+                try {
+                    const data = localStorage.getItem('gosearch-tabs');
+                    const active = localStorage.getItem('gosearch-active');
+                    if (data) {
+                        const parsed = JSON.parse(data);
+                        tabs = parsed.map(t => ({
+                            ...t,
+                            history: t.history || [t.url || ''],
+                            historyIndex: t.historyIndex || 0
+                        }));
+                        if (tabs.length > 0) {
+                            tabIdCounter = Math.max(...tabs.map(t => t.id), 0);
+                            activeTabId = active ? parseInt(active) : tabs[0].id;
+                        }
+                    }
+                } catch (e) {
+                    tabs = [];
+                }
+            }
+
+            // ===== URL BAR =====
+            urlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    suggestions.classList.remove('active');
+                    const val = urlInput.value.trim();
+                    if (val) {
+                        const tab = getTab(activeTabId);
+                        if (tab) {
+                            navigateTo(activeTabId, val);
+                        }
+                    }
+                }
+            });
+
+            reloadBtn.addEventListener('click', () => {
+                const tab = getTab(activeTabId);
+                if (tab && tab.url) {
+                    navigateTo(activeTabId, tab.url);
+                } else {
+                    homePage.classList.remove('hidden');
+                    homePage.style.display = 'flex';
+                    frame.src = '';
+                }
+            });
+
+            // ===== ADD TAB =====
+            addTabBtn.addEventListener('click', () => {
+                createTab('', 'Tab Baru');
+            });
+            addTabBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                createTab('', 'Tab Baru');
+            });
+
+            // ===== QUICK SEARCH =====
+            qsBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const q = btn.dataset.q;
+                    const tab = getTab(activeTabId);
+                    if (tab) {
+                        if (q) {
+                            navigateTo(activeTabId, q);
+                        } else {
+                            urlInput.focus();
+                            urlInput.select();
+                        }
+                    }
+                });
+            });
+
+            // ===== LOGO CLICK =====
+            document.querySelector('.logo')?.addEventListener('click', function() {
+                this.style.transform = 'scale(0.9) rotate(-3deg)';
+                setTimeout(() => this.style.transform = 'scale(1) rotate(0)', 300);
+                const tab = getTab(activeTabId);
+                if (tab) {
+                    navigateTo(activeTabId, '');
+                }
+            });
+
+            // ===== RESPONSIVE =====
+            function handleResize() {
+                requestAnimationFrame(() => {
+                    const isLandscape = window.innerWidth > window.innerHeight;
+                    document.body.style.setProperty('--landscape', isLandscape ? '1' : '0');
+                });
+            }
+
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(handleResize, 300);
+            });
+            handleResize();
+
+            // ===== INIT =====
+            console.log('🚀 GOsearch v1.0 — Tab Manager + Auto Save + Responsive + Suggestions');
+
+            // Tampilkan signal online saat boot
+            setTimeout(() => {
+                if (navigator.onLine) {
+                    showSignal('online');
+                }
+            }, 2500);
+
+        })();
+    </script>
+</body>
+</html>
